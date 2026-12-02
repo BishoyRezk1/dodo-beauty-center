@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { entrySchema, noon } from "@/lib/finance";
 import { audit, requireOwner, serializeLedger } from "@/lib/ledger";
 import { monthLocked } from "@/lib/archive";
-import { ensureDues } from "@/lib/dues";
+import { ensureDues, listOutstanding } from "@/lib/dues";
 
 export const dynamic = "force-dynamic";
 
@@ -53,5 +53,16 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("deferred entry failed", err);
     return NextResponse.json({ error: "تعذر الحفظ" }, { status: 500 });
+  }
+}
+
+export async function GET() {
+  const g = await requireOwner();
+  if (!g.ok) return g.res;
+  try {
+    return NextResponse.json({ dues: await listOutstanding() });
+  } catch (err) {
+    console.error("dues list failed", err);
+    return NextResponse.json({ error: "تعذر التحميل" }, { status: 500 });
   }
 }

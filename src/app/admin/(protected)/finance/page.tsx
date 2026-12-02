@@ -105,6 +105,18 @@ export default function FinancePage() {
   const [cAmount, setCAmount] = useState("");
   const [cMethod, setCMethod] = useState<"cash" | "vodafone_cash">("cash");
   const [cKey, setCKey] = useState("");
+  const [duesOpen, setDuesOpen] = useState(false);
+  const [duesLoading, setDuesLoading] = useState(false);
+  const [duesList, setDuesList] = useState<Array<{ entryId: string; category: string; description: string | null; date: string; method: string; paid: number; total: number; remaining: number }>>([]);
+  async function openDues() {
+    setDuesOpen(true); setDuesLoading(true);
+    try {
+      const r = await fetch("/api/admin/finance/deferred");
+      const j = await r.json().catch(() => ({}));
+      setDuesList(r.ok ? j.dues || [] : []);
+    } catch { setDuesList([]); }
+    setDuesLoading(false);
+  }
 
   useEffect(() => { setToday(cairoToday()); }, []);
   useEffect(() => {
@@ -349,9 +361,9 @@ export default function FinancePage() {
       )}
 
       {receivables.count > 0 && (
-        <div className="fn-card" style={{ padding: "10px 14px", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
+        <div className="fn-card fn-press" onClick={openDues} style={{ padding: "10px 14px", marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13, cursor: "pointer" }}>
           <b style={{ color: "#b54708" }}>⏳ مستحقات عند العملاء ({receivables.count.toLocaleString("ar-EG")})</b>
-          <b style={{ color: "#b54708", fontSize: 15 }}>{fmt(receivables.total)}</b>
+          <b style={{ color: "#b54708", fontSize: 15 }}>{fmt(receivables.total)} ‹</b>
         </div>
       )}
 
@@ -508,6 +520,33 @@ export default function FinancePage() {
           </div>
         );
       })}
+
+      {duesOpen && (
+        <div className="fn-overlay" onClick={() => setDuesOpen(false)}>
+          <div className="fn-sheet" dir="rtl" onClick={(e) => e.stopPropagation()}>
+            <div style={{ width: 44, height: 5, borderRadius: 5, background: "#e8c3d3", margin: "0 auto 12px" }} />
+            <div className="font-display" style={{ fontWeight: 800, fontSize: 18, marginBottom: 10, color: "#5a1535" }}>⏳ مستحقات عند العملاء</div>
+            {duesLoading ? <div className="fn-sk" style={{ height: 70 }} /> : duesList.length === 0 ? (
+              <div style={{ textAlign: "center", opacity: 0.7, padding: 20 }}>مفيش مستحقات</div>
+            ) : duesList.map((x) => (
+              <div key={x.entryId} className="fn-card" style={{ padding: "10px 12px", marginBottom: 8, display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 800, fontSize: 14 }}>{x.category}{x.description ? " — " + x.description : ""}</div>
+                  <div style={{ fontSize: 12, opacity: 0.65 }}>{dayLabel(x.date, today)} · دفع {fmt(x.paid)} من {fmt(x.paid + x.total)}</div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#b54708", marginTop: 2 }}>متبقي {fmt(x.remaining)}</div>
+                </div>
+                <button className="fn-press" style={{ height: 36, padding: "0 14px", borderRadius: 12, background: "#2f9e44", color: "#fff", fontWeight: 800, fontSize: 13 }}
+                  onClick={() => {
+                    setDuesOpen(false);
+                    setCollectFor({ id: x.entryId, type: "income", amount: x.paid, category: x.category, method: x.method as "cash" | "vodafone_cash", date: x.date, description: x.description, due: { id: "", total: x.total, collected: Math.round((x.total - x.remaining) * 100) / 100, remaining: x.remaining } });
+                    setCMethod("cash"); setCKey(crypto.randomUUID()); setCAmount(String(x.remaining)); setSheetErr("");
+                  }}>تحصيل</button>
+              </div>
+            ))}
+            <button onClick={() => setDuesOpen(false)} style={{ width: "100%", padding: 10, marginTop: 4, fontWeight: 700, opacity: 0.6 }}>إغلاق</button>
+          </div>
+        </div>
+      )}
 
       {collectFor && collectFor.due && (
         <div className="fn-overlay" onClick={() => setCollectFor(null)}>

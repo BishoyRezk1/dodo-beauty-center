@@ -68,3 +68,30 @@ export async function outstanding(): Promise<{ total: number; count: number }> {
     return { total: 0, count: 0 };
   }
 }
+
+export type OpenDue = {
+  entryId: string; category: string; description: string | null; date: string;
+  method: string; paid: number; total: number; remaining: number;
+};
+
+export async function listOutstanding(): Promise<OpenDue[]> {
+  await ensureDues();
+  const rows = await prisma.$queryRaw<
+    { entryId: string; category: string; description: string | null; entryDate: Date; code: string; paid: number; due: number; collected: number }[]
+  >`
+    SELECT e."id" AS "entryId", e."category", e."description", e."entryDate", a."code",
+      e."amount"::float8 AS paid, d."dueAmount"::float8 AS due,
+      COALESCE((SELECT SUM(l."amount") FROM "LedgerDueCollection" c JOIN "LedgerEntry" l ON l."id" = c."entryId"
+                WHERE c."dueId" = d."id" AND l."status" = 'POSTED'), 0)::float8 AS collected
+    FROM "LedgerDue" d
+    JOIN "LedgerEntry" e ON e."id" = d."entryId" AND e."status" = 'POSTED'
+    JOIN "FinanceAccount" a ON a."id" = e."accountId"
+    ORDER BY e."entryDate" ASC`;
+  return rows
+    .map((r) => ({
+      entryId: r.entryId, category: r.category, description: r.description,
+      date: r.entryDate.toISOString().slice(0, 10), method: r.code,
+      paid: r2(r.paid), total: r2(r.due), remaining: r2(r.due - r.collected),
+    }))
+    .filter((x) => x.remaining > 0.001);
+}
