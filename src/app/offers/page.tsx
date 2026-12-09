@@ -9,6 +9,7 @@ import WeeklyOffers from "@/components/site/WeeklyOffers";
 import WhatsAppFloatButton from "@/components/site/WhatsAppFloatButton";
 import FacebookFloatButton from "@/components/site/FacebookFloatButton";
 import TikTokFloatButton from "@/components/site/TikTokFloatButton";
+import ChristmasOffers from "@/components/ChristmasOffers";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function OffersPage() {
     <>
       <Header siteName={settings[SETTING_KEYS.SITE_NAME]} />
       <main>
+      <ChristmasOffers />
         <WeeklyOffers offers={weekly} />
         {serialized.length > 0 ? (
           <section className="section-container py-16 md:py-24">

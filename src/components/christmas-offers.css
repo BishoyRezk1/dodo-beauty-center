@@ -1,0 +1,22 @@
+.xmas{position:relative;overflow:hidden;margin:16px auto 28px;max-width:640px;border-radius:24px;background:radial-gradient(120% 70% at 50% 0,#7a1022,#4a0914);color:#fff8f0;padding:22px 16px 24px;box-shadow:0 10px 30px rgba(0,0,0,.35);direction:rtl}
+.xmas *{box-sizing:border-box}
+.xmas-lights{display:flex;justify-content:center;gap:14px;margin-bottom:10px}
+.xmas-lights i{width:11px;height:11px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.xmas-lights i:nth-child(4n+1){color:#ff4a5c}.xmas-lights i:nth-child(4n+2){color:#f2c761}.xmas-lights i:nth-child(4n+3){color:#3ddc97}.xmas-lights i:nth-child(4n){color:#6cc4ff}
+.xmas h2{text-align:center;color:#f2c761;font-size:1.6rem;font-weight:900;line-height:1.3}
+.xmas-sub{text-align:center;color:#f7d9c8;font-size:.9rem;margin:2px 0 12px}
+.xmas-dead{display:block;width:fit-content;margin:0 auto 14px;background:#f2c761;color:#4a0914;font-weight:900;padding:7px 18px;border-radius:30px;border:2px dashed #4a0914;outline:3px solid #f2c761}
+.xmas-grp{background:#fff8f0;color:#3a0a12;border-radius:18px;margin-top:14px;overflow:hidden;position:relative;z-index:2}
+.xmas-grp h3{background:#0f4a35;color:#f2c761;padding:9px 16px;font-size:1.05rem;font-weight:900;border-bottom:3px solid #f2c761}
+.xmas-grp:nth-of-type(even) h3{background:#4a0914}
+.xmas-grp ul{list-style:none;margin:0;padding:4px 16px 8px}
+.xmas-grp li{display:flex;align-items:baseline;gap:8px;padding:10px 0;font-weight:700}
+.xmas-grp li+li{border-top:1px dashed #e3b9b0}
+.xmas-grp .d{flex:1;border-bottom:2px dotted #d9a79e;transform:translateY(-4px);min-width:12px}
+.xmas-grp small{display:block;font-weight:500;color:#8a4a52;font-size:.78rem}
+.xmas-grp .p{font-weight:900;font-size:1.1rem;color:#7a1022;white-space:nowrap}
+.xmas-note{position:relative;z-index:2;margin-top:16px;text-align:center;font-weight:700;border:2px solid #f2c761;border-radius:14px;padding:12px;background:rgba(0,0,0,.2)}
+.xmas-snow{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.xmas-snow span{position:absolute;top:-12px;color:#fff;opacity:.85;animation:xmas-fall linear infinite}
+@keyframes xmas-fall{to{transform:translateY(120vh) translateX(var(--dx))}}
+@media (prefers-reduced-motion:reduce){.xmas-snow span{animation:none;top:15%}}
