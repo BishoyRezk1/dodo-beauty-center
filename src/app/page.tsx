@@ -12,6 +12,7 @@ import Footer from "@/components/site/Footer";
 import WhatsAppFloatButton from "@/components/site/WhatsAppFloatButton";
 import FacebookFloatButton from "@/components/site/FacebookFloatButton";
 import TikTokFloatButton from "@/components/site/TikTokFloatButton";
+import ChristmasOffers from "@/components/ChristmasOffers";
 
 // Always fetch fresh data from the database — without this, Next.js would
 // bake the homepage (services, offers, gallery, reviews) into a static
@@ -30,6 +31,8 @@ export default async function HomePage() {
     <>
       <Header siteName={settings[SETTING_KEYS.SITE_NAME]} />
       <main>
+      <ChristmasOffers />
+
         <WeeklyOffersTop />
         <Hero
           siteName={settings[SETTING_KEYS.SITE_NAME]}
