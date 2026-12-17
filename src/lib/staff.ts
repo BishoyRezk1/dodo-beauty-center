@@ -26,10 +26,12 @@ export async function staffDueCents(tx: Prisma.TransactionClient, staffId: strin
     _sum: { lineTotal: true, quantity: true },
   });
   const pay = await tx.staffPayout.aggregate({ where: { staffId }, _sum: { amount: true } });
+  const w = await tx.$queryRaw<{ total: number }[]>`SELECT COALESCE(SUM("commission"),0)::float8 AS total FROM "StaffWork" WHERE "staffId" = ${staffId} AND "status" = 'ACTIVE'`;
+  const workC = Math.round(Number(w[0]?.total || 0) * 100);
   const salesC = Math.round(Number(items._sum.lineTotal || 0) * 100);
   const qty = Number(items._sum.quantity || 0);
   const cv = Number(s.commissionValue);
-  const earned = s.commissionType === "PERCENT" ? Math.round((salesC * cv) / 100) : Math.round(qty * cv * 100);
+  const earned = (s.commissionType === "PERCENT" ? Math.round((salesC * cv) / 100) : Math.round(qty * cv * 100)) + workC;
   const paid = Math.round(Number(pay._sum.amount || 0) * 100);
   return { earned, paid, due: earned - paid };
 }
