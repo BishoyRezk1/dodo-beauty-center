@@ -116,7 +116,7 @@ export default function StaffPage() {
     <div dir="rtl" style={{ padding: 16, maxWidth: 720, margin: "0 auto", fontFamily: "inherit" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
         <h1 style={{ fontSize: 22, margin: 0, color: PINK }}>الموظفات والعمولات</h1>
-        <button style={btn} onClick={openNew}>+ موظفة</button>
+        <div style={{ display: "flex", gap: 8 }}><a href="/admin/staff/work" style={{ ...btn, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>+ شغل</a><button style={btn} onClick={openNew}>+ موظفة</button></div>
       </div>
 
       <div style={{ ...card, background: "#fff0f6" }}>

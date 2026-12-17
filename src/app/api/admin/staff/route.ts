@@ -12,7 +12,7 @@ export async function GET() {
   const g = await requireOwner();
   if (!g.ok) return g.res;
 
-  const [staff, items, payouts] = await Promise.all([
+  const [staff, items, payouts, works] = await Promise.all([
     prisma.staff.findMany({
       orderBy: [{ isActive: "desc" }, { name: "asc" }],
       include: { services: { select: { serviceId: true } } },
@@ -24,9 +24,11 @@ export async function GET() {
       _count: { _all: true },
     }),
     prisma.staffPayout.groupBy({ by: ["staffId"], _sum: { amount: true } }),
+    prisma.$queryRaw<{ staffId: string; total: number; sales: number; n: number }[]>`SELECT "staffId", SUM("commission")::float8 AS total, SUM("amount")::float8 AS sales, COUNT(*)::int AS n FROM "StaffWork" WHERE "status" = 'ACTIVE' GROUP BY "staffId"`,
   ]);
 
   const itemMap = new Map(items.map((i) => [i.staffId, i]));
+  const workMap = new Map(works.map((w) => [w.staffId, w]));
   const payMap = new Map(payouts.map((p) => [p.staffId, Number(p._sum.amount || 0)]));
 
   return NextResponse.json(
@@ -35,7 +37,7 @@ export async function GET() {
       const sales = Number(it?._sum.lineTotal || 0);
       const qty = Number(it?._sum.quantity || 0);
       const cv = Number(s.commissionValue);
-      const earned = s.commissionType === "PERCENT" ? (sales * cv) / 100 : qty * cv;
+      const earned = (s.commissionType === "PERCENT" ? (sales * cv) / 100 : qty * cv) + (workMap.get(s.id)?.total || 0);
       const paid = payMap.get(s.id) || 0;
       return {
         id: s.id,
@@ -46,8 +48,8 @@ export async function GET() {
         commissionValue: cv,
         notes: s.notes,
         serviceIds: s.services.map((x) => x.serviceId),
-        servicesCount: it?._count._all || 0,
-        sales: r2(sales),
+        servicesCount: (it?._count._all || 0) + (workMap.get(s.id)?.n || 0),
+        sales: r2(sales + (workMap.get(s.id)?.sales || 0)),
         earned: r2(earned),
         paid: r2(paid),
         due: r2(earned - paid),
