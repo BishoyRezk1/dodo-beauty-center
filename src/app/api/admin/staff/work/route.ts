@@ -5,13 +5,13 @@ import { audit, requireOwner } from "@/lib/ledger";
 export const dynamic = "force-dynamic";
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-type Row = { id: string; staffName: string; serviceName: string; amount: number; commission: number; method: string | null; workDate: Date };
+type Row = { id: string; staffId: string; staffName: string; serviceName: string; amount: number; commission: number; method: string | null; workDate: Date };
 
 export async function GET() {
   const g = await requireOwner();
   if (!g.ok) return g.res;
   const rows = await prisma.$queryRaw<Row[]>`
-    SELECT w."id", s."name" AS "staffName", w."serviceName",
+    SELECT w."id", w."staffId", s."name" AS "staffName", w."serviceName",
            w."amount"::float8 AS "amount", w."commission"::float8 AS "commission",
            w."method", w."workDate"
     FROM "StaffWork" w JOIN "Staff" s ON s."id" = w."staffId"

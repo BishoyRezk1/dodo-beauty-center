@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 
 type S = { id: string; name: string; isActive: boolean; commissionType: "PERCENT" | "FIXED"; commissionValue: number };
 type Svc = { id: string; name: string; price: number };
-type W = { id: string; staffName: string; serviceName: string; amount: number; commission: number; method: string | null; workDate: string };
+type W = { id: string; staffId: string; staffName: string; serviceName: string; amount: number; commission: number; method: string | null; workDate: string };
 
 const PINK = "#c2185b";
 const fmt = (n: number) => n.toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج";
@@ -25,6 +25,7 @@ export default function StaffWorkPage() {
   const [income, setIncome] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [editId, setEditId] = useState("");
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(""), 3000); };
 
@@ -54,15 +55,29 @@ export default function StaffWorkPage() {
     if (!name.trim()) return flash("اكتبي الخدمة");
     if (!(a > 0)) return flash("اكتبي المبلغ");
     setBusy(true);
-    const r = await fetch("/api/admin/staff/work", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+    const r = await fetch(editId ? `/api/admin/staff/work/${editId}` : "/api/admin/staff/work", {
+      method: editId ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ staffId, serviceName: name.trim(), amount: a, method, recordIncome: income }),
     });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return flash(j.error || "تعذر الحفظ");
     flash(`تم التسجيل - العمولة ${fmt(j.commission)}`);
-    setName(""); setAmount("");
+    setName(""); setAmount(""); setEditId("");
+    loadWorks();
+  };
+
+  const startEdit = (w: W) => {
+    setEditId(w.id); setStaffId(w.staffId); setName(w.serviceName); setAmount(String(w.amount));
+    setMethod(w.method === "vodafone_cash" ? "vodafone_cash" : "cash");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const cancelWork = async (w: W) => {
+    if (!confirm(`إلغاء ${w.serviceName} (${w.staffName})؟ هيتشال الإيراد والعمولة.`)) return;
+    const r = await fetch(`/api/admin/staff/work/${w.id}`, { method: "DELETE" });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return flash(j.error || "تعذر الإلغاء");
+    flash("تم الإلغاء");
     loadWorks();
   };
 
@@ -104,7 +119,8 @@ export default function StaffWorkPage() {
         </label>
 
         {preview > 0 && <div style={{ fontWeight: 800, marginBottom: 10 }}>عمولة {st?.name}: <span style={{ color: PINK }}>{fmt(preview)}</span> · للصالون: {fmt(a - preview)}</div>}
-        <button style={btn} disabled={busy} onClick={save}>{busy ? "..." : "حفظ"}</button>
+        <button style={btn} disabled={busy} onClick={save}>{busy ? "..." : editId ? "حفظ التعديل" : "حفظ"}</button>
+        {editId && <button style={{ ...btn, background: "#fff", color: PINK, border: "1px solid " + PINK, marginTop: 8 }} onClick={() => { setEditId(""); setName(""); setAmount(""); }}>إلغاء التعديل</button>}
       </div>
 
       <h2 style={{ fontSize: 17, margin: "18px 0 8px" }}>آخر 30 يوم</h2>
@@ -116,6 +132,10 @@ export default function StaffWorkPage() {
           </div>
           <div style={{ fontSize: 13, color: "#8a6a78", marginTop: 4 }}>
             {new Date(w.workDate).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Cairo" })} · عمولة {fmt(w.commission)}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+            <button onClick={() => startEdit(w)} style={{ flex: 1, height: 38, borderRadius: 10, border: "1px solid " + PINK, background: "#fff", color: PINK, fontWeight: 800, fontFamily: "inherit" }}>تعديل</button>
+            <button onClick={() => cancelWork(w)} style={{ flex: 1, height: 38, borderRadius: 10, border: 0, background: "#fde4ee", color: "#b71c1c", fontWeight: 800, fontFamily: "inherit" }}>إلغاء</button>
           </div>
         </div>
       ))}
