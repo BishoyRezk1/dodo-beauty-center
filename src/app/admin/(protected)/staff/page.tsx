@@ -60,7 +60,7 @@ export default function StaffPage() {
 
   const load = useCallback(async () => {
     const r = await call<S[]>("/api/admin/staff", "GET");
-    if (r.ok && Array.isArray(r.data)) setList(r.data);
+    if (r.ok && Array.isArray(r.data)) setList(r.data.filter((x) => !(x.notes || "").startsWith("[محذوفة]")));
     setLoading(false);
   }, []);
 
@@ -104,6 +104,18 @@ export default function StaffPage() {
     if (!r.ok) return flash(r.data.error || "تعذر الدفع");
     setPay(null);
     flash("تم تسجيل الدفع");
+    load();
+  };
+
+  const removeStaff = async () => {
+    if (!form?.id || busy) return;
+    if (!confirm("حذف الموظفة؟ لو ليها سجل شغل أو صرف هتتوقف وتتخفي بدل الحذف النهائي.")) return;
+    setBusy(true);
+    const r = await call<{ error?: string; archived?: boolean }>(`/api/admin/staff/${form.id}/remove`, "POST", {});
+    setBusy(false);
+    if (!r.ok) return flash(r.data.error || "تعذر الحذف");
+    setForm(null);
+    flash(r.data.archived ? "اتوقفت واتخفت (ليها سجل)" : "تم الحذف");
     load();
   };
 
@@ -188,6 +200,7 @@ export default function StaffPage() {
           </label>
           <div style={{ display: "flex", gap: 8 }}>
             <button style={{ ...btn, flex: 1 }} disabled={busy} onClick={save}>{busy ? "..." : "حفظ"}</button>
+          {form.id && <button style={{ ...btn2, color: "#b71c1c", borderColor: "#b71c1c", width: "100%", marginTop: 10 }} disabled={busy} onClick={removeStaff}>حذف الموظفة</button>}
             <button style={{ ...btn2, flex: 1 }} onClick={() => setForm(null)}>إلغاء</button>
           </div>
         </Sheet>
