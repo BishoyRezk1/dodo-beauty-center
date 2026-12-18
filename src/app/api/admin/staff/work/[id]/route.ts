@@ -79,7 +79,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
       if (w.ledgerEntryId) {
         await tx.ledgerEntry.update({
           where: { id: w.ledgerEntryId },
-          data: { status: "VOIDED", voidReason: "إلغاء شغل موظفة", voidedAt: new Date() },
+          data: { status: "VOID", voidReason: "إلغاء شغل موظفة", voidedAt: new Date() },
         });
       }
       await checkDue(tx, w.staffId);
