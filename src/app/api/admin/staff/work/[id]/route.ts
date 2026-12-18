@@ -49,8 +49,8 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
       if (w.ledgerEntryId) {
         const acc = await tx.financeAccount.findFirst({ where: { code: method } });
         if (!acc) throw new Error("حساب الدفع غير موجود");
-        await tx.ledgerEntry.update({
-          where: { id: w.ledgerEntryId },
+        await tx.ledgerEntry.updateMany({
+          where: { id: w.ledgerEntryId, status: "POSTED" },
           data: { amount, accountId: acc.id, description: `${name} - ${st.name}` },
         });
       }
@@ -77,8 +77,8 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
       const w = await load(tx, params.id);
       await tx.$executeRaw`UPDATE "StaffWork" SET "status" = 'CANCELLED' WHERE "id" = ${w.id}`;
       if (w.ledgerEntryId) {
-        await tx.ledgerEntry.update({
-          where: { id: w.ledgerEntryId },
+        await tx.ledgerEntry.updateMany({
+          where: { id: w.ledgerEntryId, status: "POSTED" },
           data: { status: "VOID", voidReason: "إلغاء شغل موظفة", voidedAt: new Date() },
         });
       }
